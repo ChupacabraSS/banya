@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Баня: хто скільки винен</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6efe6,#1b1410);--card:light-dark(#fff,#2a1f19);--ink:light-dark(#2a1a10,#f4e8dc);--mute:light-dark(#7a6253,#bda593);--wood:light-dark(#8a4b22,#c9773c);--fire:#e2552b;--line:light-dark(#e6d7c6,#3e2f25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--wood);color:#fff7ee;padding:22px 16px 64px}
+header h1{margin:0 auto;max-width:560px;font-size:32px;line-height:1.05;font-weight:800}
+header p{margin:6px auto 0;max-width:560px;opacity:.85}
+main{max-width:560px;margin:-48px auto 40px;padding:0 12px;display:grid;gap:12px}
+.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 2px 0 var(--line)}
+.card h2{margin:0 0 10px;font-size:17px;font-weight:700}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lbl{color:var(--mute);font-size:15px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;font-weight:500;cursor:pointer;padding:0 14px}
+.seg button.on{background:var(--wood);color:#fff}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:48px;height:48px;border-radius:14px;border:0;background:var(--bg);font-size:24px;font-weight:700;cursor:pointer}
+.step output{min-width:44px;text-align:center;font-size:28px;font-weight:800}
+.num{width:110px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;text-align:right}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
+.sub{display:grid;gap:10px;margin-top:12px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+</style>
+<header>
+<h1>Баня: хто скільки винен</h1>
+<p>Години, люди, віники — і сума на кожного.</p>
+</header>
+<main>
+<section class="card">
+<div class="row"><span class="lbl">Годин</span>
+<div class="seg" id="hoursSeg"><button data-h="2">2 год</button><button data-h="3">3 год</button></div></div>
+<div class="row" style="margin-top:12px"><span class="lbl">Людей</span>
+<div class="step"><button id="pMinus" aria-label="Менше людей">−</button><output id="pOut">4</output><button id="pPlus" aria-label="Більше людей">+</button></div></div>
+</section>
+
+<section class="card">
+<h2>Віники</h2>
+<div class="seg" id="broomSeg"><button data-b="none">Без віників</button><button data-b="buy">Беремо в бані</button><button data-b="own">Свої</button></div>
+<div class="sub" id="buyBox">
+<div class="row"><span class="lbl">Скільки віників</span><div class="step"><button id="bMinus" aria-label="Менше віників">−</button><output id="bOut">2</output><button id="bPlus" aria-label="Більше віників">+</button></div></div>
+<div class="row"><label class="lbl" for="broomPrice">Ціна віника, грн</label><input class="num" id="broomPrice" type="number" inputmode="numeric" min="0" value="150"></div>
+<p class="hint">Коли купуєте в бані, за прибирання не платите.</p>
+</div>
+<div class="sub" id="ownBox">
+<div class="row"><label class="lbl" for="ownCost">Скільки коштували свої віники, грн</label><input class="num" id="ownCost" type="number" inputmode="numeric" min="0" value="300"></div>
+<div class="row"><label class="lbl" for="ownName">Хто приніс</label><input class="num" style="width:150px;text-align:left" id="ownName" type="text" placeholder="Ім'я"></div>
+<p class="hint">Додається прибирання. Тому, хто приніс віники, компенсуємо їхню вартість — він платить менше.</p>
+</div>
+</section>
+
+<style>
+.res{background:var(--fire);color:#fff;border-radius:18px;padding:18px 16px}
+.res .big{font-size:52px;font-weight:800;line-height:1.05}
+.res .cap{opacity:.9}
+.res .owner{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.35);font-size:17px}
+.res .owner b{font-size:24px}
+.bars{display:grid;gap:8px;margin-top:4px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px}
+.bar i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--wood);display:block}
+.tot{display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:18px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts a,.acts button{min-height:48px;border-radius:14px;border:0;display:flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none;cursor:pointer}
+.tg{background:#2a9fd6;color:#fff}
+.cp{background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+</style>
+<section class="res" aria-live="polite">
+<div class="cap">З кожного</div>
+<div class="big" id="per">—</div>
+<div class="cap" id="perNote"></div>
+<div class="owner" id="owner" hidden></div>
+</section>
+
+<section class="card">
+<h2>З чого складається</h2>
+<div class="bars" id="bars"></div>
+<div class="tot"><span>Разом</span><span id="total">—</span></div>
+</section>
+
+<div class="acts">
+<a class="tg" id="tg" href="#" target="_blank" rel="noopener">Надіслати в Telegram</a>
+<button class="cp" id="copy">Скопіювати</button>
+</div>
+
+<style>
+details.card summary{cursor:pointer;font-weight:700;min-height:28px}
+details .sub{margin-top:14px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--wood)}
+</style>
+<details class="card">
+<summary>Тарифи бані</summary>
+<div class="sub">
+<div class="row"><label class="lbl" for="hourPrice">Година, грн</label><input class="num" id="hourPrice" type="number" inputmode="numeric" min="0" value="1100"></div>
+<div class="row"><label class="lbl" for="freePeople">Людей без доплати</label><input class="num" id="freePeople" type="number" inputmode="numeric" min="0" value="4"></div>
+<div class="row"><label class="lbl" for="extraPrice">Доплата за кожну наступну, грн</label><input class="num" id="extraPrice" type="number" inputmode="numeric" min="0" value="250"></div>
+<label class="chk"><input type="checkbox" id="extraPerHour"> Доплата за людину береться за кожну годину</label>
+<div class="row"><label class="lbl" for="cleanPrice">Прибирання за свої віники, грн</label><input class="num" id="cleanPrice" type="number" inputmode="numeric" min="0" value="150"></div>
+<label class="chk"><input type="checkbox" id="roundUp" checked> Округлювати суму на людину до 10 грн вгору</label>
+<p class="hint">Тарифи запам'ятовуються на цьому телефоні.</p>
+</div>
+</details>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='banya-calc-v1';
+const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();document.documentElement.dataset.theme=tg.colorScheme;tg.setHeaderColor&&tg.setHeaderColor(tg.colorScheme==='dark'?'#1b1410':'#8a4b22')}catch(e){}}
+const S={hours:3,people:4,broom:'buy',brooms:2};
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+Object.assign(S,saved.s||{});
+const fields=['broomPrice','ownCost','hourPrice','freePeople','extraPrice','cleanPrice'];
+for(const f of fields)if(saved[f]!=null)$(f).value=saved[f];
+for(const f of['extraPerHour','roundUp'])if(saved[f]!=null)$(f).checked=saved[f];
+if(saved.ownName)$('ownName').value=saved.ownName;
+
+const n=id=>Math.max(0,parseFloat($(id).value)||0);
+const fmt=x=>Math.round(x).toLocaleString('uk-UA').replace(/\u00a0/g,' ')+' грн';
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let text='';
+
+function save(){
+  const o={s:S,ownName:$('ownName').value};
+  for(const f of fields)o[f]=$(f).value;
+  for(const f of['extraPerHour','roundUp'])o[f]=$(f).checked;
+  try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+}
+
+function calc(){
+  const H=S.hours,P=S.people;
+  const rent=H*n('hourPrice');
+  const extraN=Math.max(0,P-Math.floor(n('freePeople')));
+  const extra=extraN*n('extraPrice')*($('extraPerHour').checked?H:1);
+  const items=[[`Оренда: ${H} год × ${fmt(n('hourPrice'))}`,rent]];
+  if(extraN)items.push([`Доплата: ${extraN} ${extraN==1?'людина':'людей'} понад ${Math.floor(n('freePeople'))}`,extra]);
+  let comp=0;
+  if(S.broom==='buy')items.push([`Віники: ${S.brooms} × ${fmt(n('broomPrice'))}`,S.brooms*n('broomPrice')]);
+  if(S.broom==='own'){
+    comp=n('ownCost');
+    items.push(['Прибирання (свої віники)',n('cleanPrice')]);
+    items.push(['Компенсація за віники',comp]);
+  }
+  const total=items.reduce((a,b)=>a+b[1],0);
+  const raw=P?total/P:0;
+  const per=$('roundUp').checked?Math.ceil(raw/10)*10:raw;
+  const max=Math.max(...items.map(i=>i[1]),1);
+
+  $('per').textContent=fmt(per);
+  $('perNote').textContent=`${P} ${P%10==1&&P%100!=11?'людина':(P%10>=2&&P%10<=4&&(P%100<10||P%100>=20)?'людини':'людей')}, ${H} год`+($('roundUp').checked&&per!==raw?` · точно ${raw.toFixed(2).replace('.',',')} грн`:'');
+  $('bars').innerHTML=items.map(([l,v])=>`<div class="bar"><span>${esc(l)}</span><b>${fmt(v)}</b><i style="width:${v/max*100}%"></i></div>`).join('');
+  $('total').textContent=fmt(total);
+
+  const who=$('ownName').value.trim()||'Хто приніс віники';
+  const ow=$('owner');
+  if(S.broom==='own'&&comp>0){
+    const net=per-comp;
+    ow.hidden=false;
+    ow.innerHTML=net>=0?`${esc(who)} платить <b>${fmt(net)}</b> <span style="opacity:.85">(${fmt(per)} − ${fmt(comp)} за віники)</span>`
+      :`${esc(who)} нічого не платить і отримує назад <b>${fmt(-net)}</b>`;
+  }else ow.hidden=true;
+
+  text=`🧖 Баня: ${H} год, ${P} чол.\n`+items.map(([l,v])=>`• ${l}: ${fmt(v)}`).join('\n')+`\nРазом: ${fmt(total)}\n\nЗ кожного: ${fmt(per)}`;
+  if(S.broom==='own'&&comp>0){const net=per-comp;text+=net>=0?`\n${who} (приніс віники): ${fmt(net)}`:`\n${who} (приніс віники): отримує ${fmt(-net)}`}
+  $('tg').href='https://t.me/share/url?url='+encodeURIComponent(' ')+'&text='+encodeURIComponent(text);
+
+  document.querySelectorAll('#hoursSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.h===H));
+  document.querySelectorAll('#broomSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===S.broom));
+  $('buyBox').hidden=S.broom!=='buy';$('ownBox').hidden=S.broom!=='own';
+  $('pOut').textContent=P;$('bOut').textContent=S.brooms;
+  save();
+}
+
+$('hoursSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.hours=+b.dataset.h;calc()}});
+$('broomSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.broom=b.dataset.b;calc()}});
+$('pMinus').onclick=()=>{S.people=Math.max(1,S.people-1);calc()};
+$('pPlus').onclick=()=>{S.people=Math.min(50,S.people+1);calc()};
+$('bMinus').onclick=()=>{S.brooms=Math.max(1,S.brooms-1);calc()};
+$('bPlus').onclick=()=>{S.brooms=Math.min(20,S.brooms+1);calc()};
+document.addEventListener('input',calc);
+$('tg').addEventListener('click',e=>{if(tg&&tg.openTelegramLink){e.preventDefault();tg.openTelegramLink($('tg').href)}});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text);$('copy').textContent='Скопійовано ✓'}catch(e){$('copy').textContent='Не вдалося'}setTimeout(()=>$('copy').textContent='Скопіювати',1800)};
+
+calc();
+}
+</script>
+
+</body>
+</html>
